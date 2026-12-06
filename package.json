@@ -1,9 +1,12 @@
 {
   "name": "insta360-go-transfer",
   "version": "1.0.0",
-  "description": "Browse and copy files from an Insta360 GO Ultra to your laptop over WiFi",
+  "description": "Copy videos and photos from an Insta360 GO Ultra to your Mac or PC over WiFi, without the Insta360 app",
   "private": true,
   "license": "MIT",
+  "homepage": "https://huynhngthach.github.io/insta360-go-transfer/",
+  "repository": { "type": "git", "url": "https://github.com/HuynhNgThach/insta360-go-transfer.git" },
+  "keywords": ["insta360", "go-ultra", "wifi", "file-transfer", "action-camera"],
   "engines": { "node": ">=18" },
   "scripts": {
     "start": "node server.js",

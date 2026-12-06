@@ -1,8 +1,19 @@
-# Insta360 GO Ultra — WiFi Transfer
+# Insta360 GO Ultra WiFi Transfer: copy videos to Mac or PC without the app
 
-A small local web app that lists the files on your Insta360 GO Ultra over WiFi and copies them to your laptop. No cable, no Insta360 app.
+Download videos and photos from your **Insta360 GO Ultra** to your **Mac, Windows PC or Linux laptop over WiFi**. No USB cable, no Insta360 app, no phone. Free and open source.
+
+- See every file on the camera, with size and date, and preview videos in your browser
+- Copy many files at once, straight into a folder on your laptop
+- Interrupted copies resume where they stopped; files you already have are skipped
+- Zero dependencies: just Node.js
+
+**Website:** https://huynhngthach.github.io/insta360-go-transfer/
+
+![Screenshot: file list and transfer queue](docs/screenshot.png)
 
 > Unofficial tool. Not affiliated with or endorsed by Insta360. Use at your own risk.
+
+## How it works
 
 ```
  browser (localhost:3360)  ──>  server.js (on your laptop)  ──WiFi──>  camera (192.168.42.1)

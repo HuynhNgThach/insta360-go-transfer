@@ -98,7 +98,7 @@ http
     if (p === '/osc/info') {
       return json(res, 200, {
         manufacturer: 'Insta360',
-        model: 'GO Ultra (mock)',
+        model: process.env.MOCK_MODEL || 'GO Ultra (mock)',
         serialNumber: 'MOCK000001',
         firmwareVersion: '1.0.0-mock',
         api: ['/osc/info', '/osc/state', '/osc/commands/execute'],

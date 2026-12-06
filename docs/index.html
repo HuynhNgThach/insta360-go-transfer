@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insta360 GO Ultra WiFi Transfer: copy videos to Mac or PC without the app</title>
+<meta name="description" content="Free, open-source tool to download videos and photos from an Insta360 GO Ultra to your Mac, Windows PC or Linux laptop over WiFi. No USB cable, no Insta360 app, no phone.">
+<link rel="canonical" href="https://huynhngthach.github.io/insta360-go-transfer/">
+<meta name="robots" content="index, follow">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Insta360 GO Ultra WiFi Transfer">
+<meta property="og:description" content="Copy videos and photos from your GO Ultra to your laptop over WiFi. No cable, no app. Free and open source.">
+<meta property="og:url" content="https://huynhngthach.github.io/insta360-go-transfer/">
+<meta property="og:image" content="https://huynhngthach.github.io/insta360-go-transfer/screenshot.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Insta360 GO Ultra WiFi Transfer",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "macOS, Windows, Linux",
+  "description": "Download videos and photos from an Insta360 GO Ultra to a laptop over WiFi, without the Insta360 app or a cable.",
+  "url": "https://huynhngthach.github.io/insta360-go-transfer/",
+  "downloadUrl": "https://github.com/HuynhNgThach/insta360-go-transfer",
+  "license": "https://opensource.org/licenses/MIT",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Can I copy files from the Insta360 GO Ultra to my computer without the app?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Join the camera's WiFi network from your laptop, run this tool, and copy files from the camera straight into a folder on your Mac, PC or Linux laptop. No phone or Insta360 app is needed." } },
+    { "@type": "Question", "name": "Does it work on Windows and Mac?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. It runs anywhere Node.js 18 or newer runs: macOS, Windows and Linux." } },
+    { "@type": "Question", "name": "Why does my laptop lose internet while connected?",
+      "acceptedAnswer": { "@type": "Answer", "text": "The camera creates its own WiFi network without internet access. Your laptop switches back to your normal WiFi when you are done." } },
+    { "@type": "Question", "name": "Is this an official Insta360 tool?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. It is an unofficial open-source project, not affiliated with or endorsed by Insta360." } }
+  ]
+}
+</script>
+
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1e222b; --line: #2a2f3a;
+    --text: #e7e9ee; --muted: #8b93a4; --accent: #f5b301; --accent-ink: #1a1400;
+    font-family: ui-sans-serif, -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; font-size: 16px; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
+  .logo { font-weight: 650; display: flex; gap: 10px; align-items: center; }
+  .logo i { width: 10px; height: 10px; border-radius: 50%; background: #3ecf8e; box-shadow: 0 0 0 4px #3ecf8e22; }
+  .hero { padding: 48px 0 32px; }
+  .hero h1 { font-size: clamp(30px, 4.6vw, 48px); line-height: 1.12; margin: 0 0 16px; letter-spacing: -0.02em; max-width: 820px; }
+  .hero p.lead { font-size: 19px; color: var(--muted); max-width: 680px; margin: 0 0 28px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 11px 18px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); color: var(--text); background: var(--panel-2); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  figure { margin: 36px 0 8px; }
+  figure img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  section { padding: 40px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 24px; margin: 0 0 18px; letter-spacing: -0.01em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .card h3 { font-size: 16px; margin: 0 0 6px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  ol.steps { padding-left: 20px; margin: 0; }
+  ol.steps li { margin-bottom: 10px; }
+  ol.steps li::marker { color: var(--accent); font-weight: 600; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: 14px; margin: 10px 0 18px; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  p code, li code { background: var(--panel-2); padding: 1px 6px; border-radius: 5px; font-size: 14px; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin: 10px 0 0; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="logo"><i></i>GO Ultra WiFi Transfer</span>
+    <a href="https://github.com/HuynhNgThach/insta360-go-transfer">GitHub</a>
+  </header>
+
+  <main>
+    <div class="hero">
+      <h1>Copy Insta360 GO Ultra videos to your Mac or PC over WiFi, without the app</h1>
+      <p class="lead">A free, open-source tool that connects your laptop to the GO Ultra's WiFi, shows every video and photo on the camera, and copies the ones you pick straight into a folder. No USB cable, no phone, no Insta360 app.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/HuynhNgThach/insta360-go-transfer/archive/refs/heads/main.zip">Download (zip)</a>
+        <a class="btn" href="https://github.com/HuynhNgThach/insta360-go-transfer">View on GitHub</a>
+      </div>
+      <figure>
+        <img src="screenshot.png" width="1280" height="640" alt="Insta360 GO Ultra WiFi Transfer: list of videos and photos on the camera, with a transfer queue showing copy progress">
+        <figcaption>File list and transfer queue (demo data).</figcaption>
+      </figure>
+    </div>
+
+    <section>
+      <h2>What it does</h2>
+      <div class="grid">
+        <div class="card"><h3>See everything on the camera</h3><p>Every video and photo with size and date. Preview MP4s and JPGs in your browser before copying.</p></div>
+        <div class="card"><h3>Copy many files at once</h3><p>Tick files and copy them into any folder. Progress, speed and time left for each file.</p></div>
+        <div class="card"><h3>Resume and skip</h3><p>Interrupted copies continue where they stopped. Files you already copied are skipped.</p></div>
+        <div class="card"><h3>Mac, Windows, Linux</h3><p>Runs on any laptop with Node.js 18+. No other software, no account, nothing uploaded anywhere.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>How to use it</h2>
+      <ol class="steps">
+        <li>Install <a href="https://nodejs.org/">Node.js</a> 18 or newer, then <a href="https://github.com/HuynhNgThach/insta360-go-transfer/archive/refs/heads/main.zip">download this tool</a> and unzip it.</li>
+        <li>In a terminal, inside the folder, start it:
+          <pre><code>npm start</code></pre>
+        </li>
+        <li>Turn on WiFi on the GO Ultra and join its network from your laptop (the name looks like <code>GO Ultra XXXXXX</code>). Close the Insta360 phone app first: the camera accepts one WiFi device at a time.</li>
+        <li>Open <code>http://localhost:3360</code>, click <b>Refresh list</b>, tick your files and click <b>Copy to laptop</b>. Files land in <code>Downloads/Insta360</code>.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Questions</h2>
+      <details open>
+        <summary>Can I copy files from the GO Ultra to my computer without the app?</summary>
+        <p>Yes. Join the camera's WiFi from your laptop, run this tool, and copy files from the camera straight into a folder on your computer. No phone or Insta360 app needed.</p>
+      </details>
+      <details>
+        <summary>Does it work on Windows and Mac?</summary>
+        <p>Yes. It runs anywhere Node.js 18 or newer runs: macOS, Windows and Linux.</p>
+      </details>
+      <details>
+        <summary>Why does my laptop lose internet while connected?</summary>
+        <p>The camera makes its own WiFi network without internet access. Switch back to your normal WiFi when you're done. That's also why this is a program you run on your laptop rather than a website: a website couldn't load, and browsers can't talk to the camera directly.</p>
+      </details>
+      <details>
+        <summary>How does it work?</summary>
+        <p>It talks to the camera the same way the phone app does: it gets the file list over the camera's control port (TCP 6666), then downloads each file over plain HTTP from the camera. Details are in the <a href="https://github.com/HuynhNgThach/insta360-go-transfer#how-it-talks-to-the-camera">README</a>.</p>
+      </details>
+      <details>
+        <summary>Is this an official Insta360 tool?</summary>
+        <p>No. It's an unofficial open-source project, not affiliated with or endorsed by Insta360. It only reads from the camera and never deletes or changes files on it.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    MIT licensed · <a href="https://github.com/HuynhNgThach/insta360-go-transfer">Source on GitHub</a> · <a href="https://github.com/HuynhNgThach/insta360-go-transfer/issues">Report a problem</a><br>
+    Unofficial. Insta360 and GO Ultra are trademarks of their respective owner.
+  </footer>
+</div>
+</body>
+</html>
