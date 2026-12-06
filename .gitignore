@@ -1,0 +1,6 @@
+node_modules/
+# Raw camera responses: may contain your camera's details
+diagnostics/
+test-downloads/
+*.part
+.DS_Store

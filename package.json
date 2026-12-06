@@ -1,0 +1,13 @@
+{
+  "name": "insta360-go-transfer",
+  "version": "1.0.0",
+  "description": "Browse and copy files from an Insta360 GO Ultra to your laptop over WiFi",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "mock": "node mock-camera.js",
+    "dev:mock": "CAMERA_HOST=127.0.0.1:8642 DOWNLOAD_DIR=./test-downloads node server.js"
+  }
+}

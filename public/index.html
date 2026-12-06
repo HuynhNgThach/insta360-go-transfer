@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GO Ultra — WiFi Transfer</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="dot" id="statusDot"></span>
+    <div>
+      <h1>GO Ultra WiFi Transfer</h1>
+      <p id="statusText" class="muted">Checking camera…</p>
+    </div>
+  </div>
+  <form id="configForm" class="config">
+    <label>Camera
+      <input id="hostInput" spellcheck="false" placeholder="192.168.42.1">
+    </label>
+    <label class="grow">Save to
+      <input id="dirInput" spellcheck="false" placeholder="~/Downloads/Insta360">
+    </label>
+    <button type="submit" class="ghost">Apply</button>
+    <button type="button" id="openFolderBtn" class="ghost">Open folder</button>
+  </form>
+</header>
+
+<main>
+  <section class="files">
+    <div class="toolbar">
+      <button id="refreshBtn">Refresh list</button>
+      <button id="diagBtn" class="ghost">Diagnostics</button>
+      <label class="check"><input type="checkbox" id="selectAll"> All</label>
+      <div class="filters" id="filters">
+        <button data-f="all" class="chip on">All</button>
+        <button data-f="video" class="chip">Videos</button>
+        <button data-f="photo" class="chip">Photos</button>
+        <button data-f="proxy" class="chip">LRV</button>
+        <button data-f="new" class="chip">Not copied</button>
+      </div>
+      <span class="spacer"></span>
+      <span id="selInfo" class="muted"></span>
+      <button id="downloadBtn" class="primary" disabled>Copy to laptop</button>
+    </div>
+    <div id="listMeta" class="muted small"></div>
+    <div id="empty" class="empty">
+      <h2>Not connected yet</h2>
+      <ol>
+        <li>On the GO Ultra, turn on WiFi (swipe down on the screen, tap the WiFi icon, or open the Insta360 app pairing menu).</li>
+        <li>On your laptop, join the camera's WiFi network (name like <code>GO Ultra XXXXXX</code>). The password is in the camera's WiFi settings (older Insta360 models use <code>88888888</code>).</li>
+        <li>Close the Insta360 phone app — the camera usually accepts only one WiFi client.</li>
+        <li>Click <b>Refresh list</b>.</li>
+      </ol>
+    </div>
+    <table id="table" hidden>
+      <thead>
+        <tr>
+          <th class="c-check"></th>
+          <th data-sort="name">Name</th>
+          <th data-sort="type">Type</th>
+          <th data-sort="size" class="num">Size</th>
+          <th data-sort="date">Date</th>
+          <th>On laptop</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </section>
+
+  <aside class="queue">
+    <div class="queue-head">
+      <h2>Transfers</h2>
+      <div class="queue-actions">
+        <button id="retryBtn" class="ghost small">Resume / retry</button>
+        <button id="cancelBtn" class="ghost small">Cancel</button>
+        <button id="clearBtn" class="ghost small">Clear</button>
+      </div>
+    </div>
+    <div id="overall" class="overall"></div>
+    <ul id="jobs" class="jobs"></ul>
+  </aside>
+</main>
+
+<dialog id="preview">
+  <div class="preview-head">
+    <span id="previewName"></span>
+    <button id="closePreview" class="ghost small">Close</button>
+  </div>
+  <div id="previewBody"></div>
+</dialog>
+
+<dialog id="diag">
+  <div class="preview-head">
+    <span>Camera diagnostics</span>
+    <span>
+      <button id="copyDiag" class="ghost small">Copy</button>
+      <button id="closeDiag" class="ghost small">Close</button>
+    </span>
+  </div>
+  <p id="diagFile" class="muted small"></p>
+  <pre id="diagText" class="diag-text"></pre>
+</dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>
