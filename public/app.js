@@ -3,9 +3,11 @@
 const $ = (id) => document.getElementById(id);
 const state = {
   files: [],
+  byPath: new Map(),
   selected: new Set(), // camera paths
   filter: 'all',
-  sort: { key: 'date', asc: false },
+  sort: 'date-desc',
+  view: localStorage.getItem('view') || 'grid',
   jobs: [],
 };
 
@@ -30,6 +32,20 @@ function fmtDate(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
   return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+// "Today, 09:15" / "Yesterday, 14:30" / "Dec 5, 2026, 10:15"
+function fmtFriendlyDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((today - day) / 86400000);
+  if (diff === 0) return `Today, ${time}`;
+  if (diff === 1) return `Yesterday, ${time}`;
+  return `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}, ${time}`;
 }
 
 function fmtEta(sec) {
@@ -83,88 +99,152 @@ async function refresh() {
   try {
     const r = await api('/api/files');
     state.files = r.files;
-    const known = new Set(r.files.map((f) => f.path));
-    for (const p of [...state.selected]) if (!known.has(p)) state.selected.delete(p);
+    state.byPath = new Map(r.files.map((f) => [f.path, f]));
+    for (const p of [...state.selected]) if (!state.byPath.has(p)) state.selected.delete(p);
     const total = r.files.reduce((a, f) => a + (f.size || 0), 0);
-    $('listMeta').textContent = `${r.files.length} files · ${fmtBytes(total)} on camera · listed via ${{ tcp: 'camera control port 6666', osc: 'OSC API', 'http-index': 'HTTP directory index' }[r.method] || r.method}` +
+    const proxies = r.files.filter((f) => f.proxyFor).length;
+    $('listMeta').textContent = `${r.files.length} files · ${fmtBytes(total)} on camera` +
+      (proxies ? ` · ${proxies} LRV preview files hidden (see LRV filter)` : '') +
+      ` · listed via ${{ tcp: 'camera control port 6666', osc: 'OSC API', 'http-index': 'HTTP directory index' }[r.method] || r.method}` +
       (r.errors?.length ? ` · notes: ${r.errors.join('; ')}` : '');
-    render();
+    renderList();
   } catch (e) {
     $('listMeta').textContent = 'Could not list files: ' + e.message;
     state.files = [];
-    render();
+    state.byPath = new Map();
+    renderList();
   } finally {
     btn.disabled = false;
     btn.textContent = 'Refresh list';
   }
 }
 
+const SORTS = {
+  'date-desc': (a, b) => (b.date || '').localeCompare(a.date || '') || a.name.localeCompare(b.name),
+  'date-asc': (a, b) => (a.date || '').localeCompare(b.date || '') || a.name.localeCompare(b.name),
+  'size-desc': (a, b) => (b.size || 0) - (a.size || 0),
+  'name-asc': (a, b) => a.name.localeCompare(b.name),
+};
+
 function visibleFiles() {
   let list = state.files;
-  if (state.filter === 'new') list = list.filter((f) => f.local !== 'done');
-  else if (state.filter !== 'all') list = list.filter((f) => f.type === state.filter);
-  const { key, asc } = state.sort;
-  const dir = asc ? 1 : -1;
-  return [...list].sort((a, b) => {
-    const va = a[key] ?? '', vb = b[key] ?? '';
-    if (typeof va === 'number' || typeof vb === 'number') return ((Number(va) || 0) - (Number(vb) || 0)) * dir;
-    return String(va).localeCompare(String(vb)) * dir;
-  });
+  if (state.filter === 'all') list = list.filter((f) => !f.proxyFor); // LRV next to its video: hide
+  else if (state.filter === 'new') list = list.filter((f) => f.local !== 'done' && !f.proxyFor);
+  else list = list.filter((f) => f.type === state.filter);
+  return [...list].sort(SORTS[state.sort] || SORTS['date-desc']);
 }
 
 const LOCAL_LABEL = { done: 'Copied', partial: 'Partial', mismatch: 'Size differs' };
+const TYPE_LABEL = { video: 'Video', photo: 'Photo', proxy: 'LRV', other: 'File' };
 
-function render() {
-  const list = visibleFiles();
-  $('empty').hidden = state.files.length > 0;
-  $('table').hidden = state.files.length === 0;
-
-  document.querySelectorAll('th[data-sort]').forEach((th) => {
-    th.classList.toggle('sorted', th.dataset.sort === state.sort.key);
-    th.classList.toggle('asc', th.dataset.sort === state.sort.key && state.sort.asc);
-  });
-
-  $('tbody').innerHTML = list.map((f) => {
-    const sel = state.selected.has(f.path);
-    const previewable = /\.(mp4|mov|jpe?g|png)$/i.test(f.name);
-    return `<tr class="${sel ? 'selected' : ''}" data-path="${esc(f.path)}">
-      <td><input type="checkbox" ${sel ? 'checked' : ''}></td>
-      <td class="name">${esc(f.name)}</td>
-      <td><span class="tag ${f.type}">${f.type === 'proxy' ? 'LRV' : f.type}</span></td>
-      <td class="num">${fmtBytes(f.size)}</td>
-      <td>${fmtDate(f.date)}</td>
-      <td class="state-${f.local || 'none'}">${LOCAL_LABEL[f.local] || ''}</td>
-      <td>${previewable ? '<button class="ghost small" data-preview>Preview</button>' : ''}</td>
-    </tr>`;
-  }).join('');
-
-  const allVisibleSelected = list.length > 0 && list.every((f) => state.selected.has(f.path));
-  $('selectAll').checked = allVisibleSelected;
-  updateSelInfo();
+function thumbHtml(f, small) {
+  const isVideo = f.type === 'video' || f.type === 'proxy';
+  const ext = (f.name.split('.').pop() || '').toUpperCase();
+  return `<div class="thumb${small ? ' small' : ''}" ${isVideo && !small ? 'data-video' : ''}>
+    <div class="thumb-media">
+      <div class="thumb-ph"><span>${esc(ext)}</span></div>
+      <img class="thumb-img" alt="" hidden>
+    </div>
+    ${small ? '' : `
+    <span class="badge dur" hidden></span>
+    ${f.local === 'done' ? '<span class="badge copied" title="Already on your laptop">✓ Copied</span>' : ''}
+    <span class="check"><input type="checkbox" tabindex="-1" aria-label="Select ${esc(f.name)}"></span>
+    ${isVideo || /\.(jpe?g|png)$/i.test(f.name) ? '<button class="expand" data-preview title="Open full preview">⤢</button>' : ''}
+    <div class="hover-bar"><i></i></div>`}
+  </div>`;
 }
 
-function updateSelInfo() {
+function cardHtml(f) {
+  const sub = [fmtFriendlyDate(f.date), fmtBytes(f.size)].filter(Boolean).join(' · ');
+  const local = f.local && f.local !== 'done' ? ` · <span class="state-${f.local}">${LOCAL_LABEL[f.local]}</span>` : '';
+  return `<article class="card" data-path="${esc(f.path)}">
+    ${thumbHtml(f, false)}
+    <div class="card-meta">
+      <div class="card-title" title="${esc(f.name)}">${esc(f.name)}</div>
+      <div class="card-sub"><span class="tag ${f.type}">${TYPE_LABEL[f.type] || f.type}</span> ${sub}${local}</div>
+    </div>
+  </article>`;
+}
+
+function rowHtml(f) {
+  const previewable = f.type === 'video' || f.type === 'proxy' || /\.(jpe?g|png)$/i.test(f.name);
+  return `<tr data-path="${esc(f.path)}">
+    <td><input type="checkbox" tabindex="-1"></td>
+    <td class="c-thumb">${thumbHtml(f, true)}</td>
+    <td class="name">${esc(f.name)}</td>
+    <td><span class="tag ${f.type}">${TYPE_LABEL[f.type] || f.type}</span></td>
+    <td class="num">${fmtBytes(f.size)}</td>
+    <td>${fmtDate(f.date)}</td>
+    <td class="state-${f.local || 'none'}">${LOCAL_LABEL[f.local] || ''}</td>
+    <td>${previewable ? '<button class="ghost small" data-preview>Preview</button>' : ''}</td>
+  </tr>`;
+}
+
+// Full rebuild: on new list, filter, sort or view change. Selection changes
+// only touch classes (updateSelectionUI) so thumbnails and hover video survive.
+function renderList() {
+  HoverPreview.stop();
+  const list = visibleFiles();
+  const has = state.files.length > 0;
+  $('empty').hidden = has;
+  $('grid').hidden = !has || state.view !== 'grid';
+  $('table').hidden = !has || state.view !== 'list';
+  document.querySelectorAll('#viewToggle button').forEach((b) => b.classList.toggle('on', b.dataset.view === state.view));
+  $('sortSel').value = state.sort;
+
+  if (state.view === 'grid') {
+    $('grid').innerHTML = list.length ? list.map(cardHtml).join('') : '<p class="muted">No files match this filter.</p>';
+    $('tbody').innerHTML = '';
+  } else {
+    $('tbody').innerHTML = list.map(rowHtml).join('');
+    $('grid').innerHTML = '';
+  }
+  const container = state.view === 'grid' ? $('grid') : $('tbody');
+  container.querySelectorAll('[data-path]').forEach((el) => {
+    const f = state.byPath.get(el.dataset.path);
+    const thumb = el.querySelector('.thumb');
+    if (f && thumb) Thumbs.observe(thumb, f);
+  });
+  updateSelectionUI();
+}
+
+function updateSelectionUI() {
+  document.querySelectorAll('#grid [data-path], #tbody [data-path]').forEach((el) => {
+    const sel = state.selected.has(el.dataset.path);
+    el.classList.toggle('selected', sel);
+    const cb = el.querySelector('input[type=checkbox]');
+    if (cb) cb.checked = sel;
+  });
+  const list = visibleFiles();
+  $('selectAll').checked = list.length > 0 && list.every((f) => state.selected.has(f.path));
   const sel = state.files.filter((f) => state.selected.has(f.path));
   const size = sel.reduce((a, f) => a + (f.size || 0), 0);
-  // Always show text so the toolbar width (and row positions) never jump.
+  // Always show text so the toolbar width (and item positions) never jump.
   $('selInfo').textContent = sel.length ? `${sel.length} selected · ${fmtBytes(size)}` : 'Nothing selected';
   $('downloadBtn').disabled = sel.length === 0;
 }
 
-$('tbody').addEventListener('click', (e) => {
-  const tr = e.target.closest('tr');
-  if (!tr) return;
-  const p = tr.dataset.path;
-  if (e.target.closest('[data-preview]')) return openPreview(state.files.find((f) => f.path === p));
+function onItemClick(e) {
+  const item = e.target.closest('[data-path]');
+  if (!item) return;
+  const p = item.dataset.path;
+  if (e.target.closest('[data-preview]')) return openPreview(state.byPath.get(p));
   if (state.selected.has(p)) state.selected.delete(p); else state.selected.add(p);
-  render();
+  updateSelectionUI();
+}
+$('grid').addEventListener('click', onItemClick);
+$('tbody').addEventListener('click', onItemClick);
+$('grid').addEventListener('dblclick', (e) => {
+  const item = e.target.closest('[data-path]');
+  if (item) openPreview(state.byPath.get(item.dataset.path));
 });
+HoverPreview.attach($('grid'), (thumb) => state.byPath.get(thumb.closest('[data-path]')?.dataset.path));
 
 $('selectAll').addEventListener('change', (e) => {
   for (const f of visibleFiles()) {
     if (e.target.checked) state.selected.add(f.path); else state.selected.delete(f.path);
   }
-  render();
+  updateSelectionUI();
 });
 
 $('filters').addEventListener('click', (e) => {
@@ -172,14 +252,28 @@ $('filters').addEventListener('click', (e) => {
   if (!b) return;
   state.filter = b.dataset.f;
   document.querySelectorAll('#filters .chip').forEach((c) => c.classList.toggle('on', c === b));
-  render();
+  renderList();
 });
 
+$('sortSel').addEventListener('change', (e) => {
+  state.sort = e.target.value;
+  renderList();
+});
+
+const HEADER_SORT = { name: 'name-asc', size: 'size-desc', date: 'date-desc' };
 document.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('click', () => {
-  const k = th.dataset.sort;
-  state.sort = state.sort.key === k ? { key: k, asc: !state.sort.asc } : { key: k, asc: k === 'name' || k === 'type' };
-  render();
+  const s = HEADER_SORT[th.dataset.sort];
+  state.sort = state.sort === s && s === 'date-desc' ? 'date-asc' : s;
+  renderList();
 }));
+
+$('viewToggle').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-view]');
+  if (!b || b.dataset.view === state.view) return;
+  state.view = b.dataset.view;
+  localStorage.setItem('view', state.view);
+  renderList();
+});
 
 $('refreshBtn').addEventListener('click', refresh);
 
@@ -187,16 +281,17 @@ $('downloadBtn').addEventListener('click', async () => {
   const files = state.files.filter((f) => state.selected.has(f.path)).map(({ name, path, size }) => ({ name, path, size }));
   await api('/api/download', { files });
   state.selected.clear();
-  render();
+  updateSelectionUI();
   pollJobs();
 });
 
-// ---------- preview ----------
+// ---------- full preview ----------
 function openPreview(f) {
   if (!f) return;
+  HoverPreview.stop();
   const src = '/api/media?path=' + encodeURIComponent(f.path);
   $('previewName').textContent = f.name;
-  $('previewBody').innerHTML = /\.(mp4|mov)$/i.test(f.name)
+  $('previewBody').innerHTML = f.type === 'video' || f.type === 'proxy'
     ? `<video src="${src}" controls autoplay></video>`
     : `<img src="${src}" alt="">`;
   $('preview').showModal();
@@ -247,7 +342,8 @@ async function pollJobs() {
     active = r.jobs.some((j) => j.status === 'queued' || j.status === 'downloading');
     renderJobs();
   } catch {}
-  // Downloads just finished: refresh "On laptop" column.
+  Thumbs.setBusy(active);
+  // Downloads just finished: refresh the "Copied" badges.
   if (hadActive && !active && state.files.length) refresh();
   hadActive = active;
   pollTimer = setTimeout(pollJobs, active ? 700 : 3000);
@@ -288,6 +384,7 @@ $('clearBtn').addEventListener('click', async () => { await api('/api/clear', {}
 
 // ---------- boot ----------
 (async () => {
+  renderList();
   pollJobs();
   if (await checkStatus()) refresh();
   setInterval(checkStatus, 5000);

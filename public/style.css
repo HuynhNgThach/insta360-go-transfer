@@ -57,12 +57,17 @@ main { display: grid; grid-template-columns: 1fr 340px; min-height: calc(100vh -
   main { grid-template-columns: 1fr; }
   .queue { border-left: 0; border-top: 1px solid var(--line); }
 }
-#selInfo { min-width: 150px; text-align: right; }
+.selbar {
+  position: sticky; top: 0; z-index: 5; display: flex; gap: 14px; align-items: center;
+  margin: 0 -20px 14px; padding: 9px 20px; background: rgba(15, 17, 21, .92); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
 
-.files { padding: 16px 20px; overflow: auto; }
+/* No overflow here: it would make .files the scroll container and break the sticky .selbar. */
+.files { padding: 16px 20px; min-width: 0; }
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .spacer { flex: 1; }
-.check { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+.check { display: flex; gap: 6px; align-items: center; color: var(--muted); white-space: nowrap; }
 .filters { display: flex; gap: 4px; }
 .chip { border-radius: 999px; padding: 4px 11px; font-size: 12px; background: transparent; }
 .chip.on { background: var(--panel-2); border-color: #454c5c; }
@@ -105,6 +110,70 @@ tr.selected td { background: #f5b30110; }
 .job.done .bar > i, .job.skipped .bar > i { background: var(--ok); }
 .job.error .bar > i { background: var(--err); }
 .job .err { color: var(--err); font-size: 11.5px; margin-top: 5px; white-space: normal; }
+
+/* ---------- toolbar controls ---------- */
+select {
+  font: inherit; font-size: 12.5px; color: var(--text); background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 8px; cursor: pointer;
+}
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: transparent; padding: 6px 10px; font-size: 12.5px; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--panel-2); color: var(--text); }
+
+/* ---------- grid of cards (YouTube-style) ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px 16px; padding-bottom: 24px; }
+.card { cursor: pointer; border-radius: 12px; outline: 2px solid transparent; outline-offset: 4px; transition: outline-color .15s; }
+.card.selected { outline-color: var(--accent); }
+.card-meta { padding: 9px 2px 0; min-width: 0; }
+.card-title { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-sub { color: var(--muted); font-size: 12px; margin-top: 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+.thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--panel-2); }
+.thumb-media, .thumb-ph, .thumb-img, .hover-video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.thumb-img, .hover-video { object-fit: cover; display: block; }
+.thumb-ph {
+  display: grid; place-items: center; color: #5b6374; font: 600 13px ui-monospace, Menlo, monospace; letter-spacing: .08em;
+  background: linear-gradient(135deg, #1b1f27, #232834);
+}
+.thumb:not(.has-thumb):not(.no-thumb) .thumb-ph span { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+.thumb.has-thumb .thumb-ph { display: none; }
+.hover-video { opacity: 0; transition: opacity .2s; }
+.thumb.playing .hover-video { opacity: 1; }
+.card:hover .thumb-img { filter: brightness(1.06); }
+
+.badge {
+  position: absolute; bottom: 8px; font-size: 11.5px; font-weight: 600; padding: 2px 6px; border-radius: 5px;
+  background: rgba(0, 0, 0, .78); color: #fff; font-variant-numeric: tabular-nums; z-index: 2;
+}
+.badge.dur { right: 8px; }
+.badge.copied { left: 8px; color: var(--ok); }
+.thumb.playing .badge.dur { opacity: 0; }
+
+.thumb .check {
+  position: absolute; top: 8px; left: 8px; z-index: 3; width: 26px; height: 26px; border-radius: 7px;
+  display: grid; place-items: center; background: rgba(0, 0, 0, .55); opacity: 0; transition: opacity .15s;
+}
+.thumb .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.card:hover .thumb .check, .card.selected .thumb .check { opacity: 1; }
+
+.thumb .expand {
+  position: absolute; top: 8px; right: 8px; z-index: 3; width: 30px; height: 30px; padding: 0; border-radius: 7px;
+  border: 0; background: rgba(0, 0, 0, .6); color: #fff; font-size: 15px; opacity: 0; transition: opacity .15s;
+}
+.card:hover .thumb .expand { opacity: 1; }
+.thumb .expand:hover { background: rgba(0, 0, 0, .85); }
+
+.hover-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .15); z-index: 2; opacity: 0; }
+.thumb.playing .hover-bar { opacity: 1; }
+.hover-bar > i { display: block; height: 100%; width: 0; background: var(--accent); }
+
+/* small thumbnail in list view */
+td.c-thumb, th.c-thumb { width: 76px; padding-top: 4px; padding-bottom: 4px; }
+.thumb.small { width: 64px; border-radius: 5px; }
+.thumb.small .thumb-ph { font-size: 9px; }
+tr.selected td { background: #f5b30110; }
 
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; max-width: 90vw; }
 dialog::backdrop { background: #000a; }

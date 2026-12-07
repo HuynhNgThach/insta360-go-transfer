@@ -2,14 +2,14 @@
 
 Download videos and photos from your **Insta360 GO Ultra** to your **Mac, Windows PC or Linux laptop over WiFi**. No USB cable, no Insta360 app, no phone. Free and open source.
 
-- See every file on the camera, with size and date, and preview videos in your browser
+- Browse the camera like YouTube: thumbnails, durations, and **hover a video to play a preview**
 - Copy many files at once, straight into a folder on your laptop
 - Interrupted copies resume where they stopped; files you already have are skipped
 - Zero dependencies: just Node.js
 
 **Website:** https://huynhngthach.github.io/insta360-go-transfer/
 
-![Screenshot: file list and transfer queue](docs/screenshot.png)
+![Screenshot: file list and transfer queue](docs/screenshot.jpg)
 
 > Unofficial tool. Not affiliated with or endorsed by Insta360. Use at your own risk.
 
@@ -44,12 +44,14 @@ While your laptop is on the camera's WiFi it has no internet. That's normal.
 
 ### Features
 
-- File list with type, size, date and an "On laptop" column (Copied / Partial / Size differs).
-- Filters: videos, photos, LRV proxy files, "Not copied" (only what you haven't copied yet).
+- **Grid view** with thumbnails and durations. Hover a video card and it plays muted in place, with a progress bar. Double-click or ⤢ opens the full preview.
+- Thumbnails and hover previews use the camera's low-res **LRV** proxy when one exists, so they cost little WiFi. Thumbnails are cached in the browser (IndexedDB), so the second visit shows them instantly. LRV files are hidden next to their video; the LRV filter shows them.
+- **List view** (toggle) with small thumbnails, type, size, date and an "On laptop" column (Copied / Partial / Size differs).
+- Filters: videos, photos, LRV proxy files, "Not copied" (only what you haven't copied yet). Sort by newest, oldest, largest or name.
+- The selection bar sticks to the top while you scroll, so **Copy to laptop** is always in reach.
 - Transfer queue with progress, speed and ETA. One file at a time, which is what the camera handles best.
 - **Resume**: an interrupted file is kept as `name.part`. Click **Resume / retry** and it continues where it stopped (if the camera supports HTTP Range requests; otherwise it starts the file over).
 - Files already on the laptop with the same size are skipped.
-- Preview MP4 / JPG in the browser before copying.
 - Change the save folder in the header. **Open folder** opens it in Finder.
 
 ### Settings
@@ -95,6 +97,12 @@ npm run dev:mock
 ```
 
 Then open http://localhost:3360. Files go to `./test-downloads`.
+
+The generated files are random bytes, so they have no thumbnails. To test thumbnails and hover previews, point the mock at a folder of real files named like the camera's (`VID_…mp4`, `LRV_…lrv`, `IMG_…jpg`):
+
+```bash
+MOCK_MEDIA_DIR=/path/to/clips npm run mock
+```
 
 ## Safety
 

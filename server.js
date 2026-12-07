@@ -348,6 +348,30 @@ async function localState(name, size) {
 
 let lastListing = { method: null, files: [] };
 
+// Each video usually has a low-res proxy (LRV) recorded next to it:
+//   VID_20261204_190133_002.mp4        <-> LRV_20261204_190133_002.lrv
+//   VID_20261205_101500_00_001.mp4     <-> LRV_20261205_101500_01_001.lrv
+// The UI uses the proxy for thumbnails and hover previews: far less data over WiFi.
+function captureKey(name) {
+  return name
+    .replace(/\.[^.]+$/, '')
+    .replace(/^[A-Z]+(?:_[A-Z]+)*_(?=\d{8}_)/, '')
+    .replace(/_\d{2}_(\d+)$/, '_$1');
+}
+
+function pairProxies(files) {
+  const proxies = new Map();
+  for (const f of files) if (f.type === 'proxy') proxies.set(captureKey(f.name), f);
+  for (const f of files) {
+    if (f.type !== 'video') continue;
+    const lrv = proxies.get(captureKey(f.name));
+    if (lrv) {
+      f.proxyPath = lrv.path;
+      lrv.proxyFor = f.path;
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Diagnostics: raw camera responses, saved to ./diagnostics/ for debugging.
 // ---------------------------------------------------------------------------
@@ -457,6 +481,7 @@ async function listFiles() {
     }
   }
   if (!files) throw new Error(errors.join(' | ') || 'No listing method worked');
+  pairProxies(files);
   for (const f of files) f.local = await localState(f.name, f.size);
   files.sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.name.localeCompare(b.name));
   lastListing = { method, files };
@@ -660,6 +685,8 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.mp4': 'video/mp4',
   '.mov': 'video/quicktime',
+  '.lrv': 'video/mp4', // Insta360 low-res proxy: an ordinary MP4
+  '.insv': 'video/mp4',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',

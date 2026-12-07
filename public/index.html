@@ -32,7 +32,6 @@
     <div class="toolbar">
       <button id="refreshBtn">Refresh list</button>
       <button id="diagBtn" class="ghost">Diagnostics</button>
-      <label class="check"><input type="checkbox" id="selectAll"> All</label>
       <div class="filters" id="filters">
         <button data-f="all" class="chip on">All</button>
         <button data-f="video" class="chip">Videos</button>
@@ -41,10 +40,25 @@
         <button data-f="new" class="chip">Not copied</button>
       </div>
       <span class="spacer"></span>
-      <span id="selInfo" class="muted"></span>
-      <button id="downloadBtn" class="primary" disabled>Copy to laptop</button>
+      <select id="sortSel" aria-label="Sort">
+        <option value="date-desc">Newest first</option>
+        <option value="date-asc">Oldest first</option>
+        <option value="size-desc">Largest first</option>
+        <option value="name-asc">Name</option>
+      </select>
+      <div class="seg" id="viewToggle" role="group" aria-label="View">
+        <button data-view="grid" title="Grid view">▦ Grid</button>
+        <button data-view="list" title="List view">☰ List</button>
+      </div>
     </div>
     <div id="listMeta" class="muted small"></div>
+    <!-- Sticky: the copy button stays in reach while scrolling a long grid. -->
+    <div class="selbar">
+      <label class="check"><input type="checkbox" id="selectAll"> Select all</label>
+      <span id="selInfo" class="muted"></span>
+      <span class="spacer"></span>
+      <button id="downloadBtn" class="primary" disabled>Copy to laptop</button>
+    </div>
     <div id="empty" class="empty">
       <h2>Not connected yet</h2>
       <ol>
@@ -54,12 +68,14 @@
         <li>Click <b>Refresh list</b>.</li>
       </ol>
     </div>
+    <div id="grid" class="grid" hidden></div>
     <table id="table" hidden>
       <thead>
         <tr>
           <th class="c-check"></th>
+          <th class="c-thumb"></th>
           <th data-sort="name">Name</th>
-          <th data-sort="type">Type</th>
+          <th>Type</th>
           <th data-sort="size" class="num">Size</th>
           <th data-sort="date">Date</th>
           <th>On laptop</th>
@@ -104,6 +120,7 @@
   <pre id="diagText" class="diag-text"></pre>
 </dialog>
 
+<script src="/media.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
